@@ -1,9 +1,9 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "./auth";
-import { ReadOnlyStoreError } from "./store";
+import { RECORDS_TAG, ReadOnlyStoreError } from "./store";
 
 /** Second check inside each CMS handler, in case the proxy matcher is ever changed. */
 export async function isSignedIn() {
@@ -19,5 +19,6 @@ export function saveFailed(e: unknown) {
 
 /** Case studies appear on /work, the home page, services, testimonials and their own pages: refresh them all. */
 export function refreshSite() {
+  revalidateTag(RECORDS_TAG, { expire: 0 }); // the cached "newest snapshot" pointer (see store.ts)
   revalidatePath("/", "layout");
 }

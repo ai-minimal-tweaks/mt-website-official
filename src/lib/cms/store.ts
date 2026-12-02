@@ -2,6 +2,8 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { list, put, del } from "@vercel/blob";
 import { slugify, type CaseStudy } from "@/content/case-studies";
 
@@ -15,6 +17,11 @@ import { slugify, type CaseStudy } from "@/content/case-studies";
  *  • The local file /data/case-studies.json otherwise (local development, or a server with a writable disk).
  *
  * The file in /data is also the seed: until the first CMS save on Vercel, the site reads the bundled file.
+ *
+ * Cost: finding the newest snapshot needs `list()`, a Blob "advanced operation" (the Hobby plan allows 2,000 a
+ * month). The public site therefore never lists on every read: the newest snapshot's URL is kept in Next's data
+ * cache under RECORDS_TAG (shared by every page and every build) until a CMS save expires it. Before this, each
+ * build listed about 85 times (once per case-study page render), which used up the monthly allowance.
  */
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -23,6 +30,8 @@ export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 
 const SNAPSHOT_PREFIX = "cms/records/";
 const KEEP_SNAPSHOTS = 20;
+/** Data-cache tag for the newest snapshot's URL; CMS saves expire it (refreshSite in guard.ts). */
+export const RECORDS_TAG = "cms-records";
 
 export type StorageMode = "blob" | "file" | "read-only";
 
@@ -62,13 +71,35 @@ async function latestSnapshots() {
   return blobs.sort((a, b) => +new Date(b.uploadedAt) - +new Date(a.uploadedAt));
 }
 
-async function readAll(): Promise<CaseStudy[]> {
-  if (!useBlob()) return readFile();
-  const [newest] = await latestSnapshots();
-  if (!newest) return readFile(); // nothing saved from the CMS yet: use the bundled seed
-  const res = await fetch(newest.url, { cache: "no-store" });
+/** URL of the newest snapshot, or null when nothing has been saved from the CMS yet. Always asks Blob. */
+const newestSnapshotUrl = async () => (await latestSnapshots())[0]?.url ?? null;
+
+/**
+ * The same, from the data cache: one `list()` per CMS save instead of one per page render. The daily refresh is
+ * only a safety net (about 30 operations a month). React's cache() also shares the answer within one render.
+ */
+const cachedNewestSnapshotUrl = cache(
+  unstable_cache(newestSnapshotUrl, ["cms-newest-snapshot"], { tags: [RECORDS_TAG], revalidate: 86_400 }),
+);
+
+async function readSnapshot(url: string | null): Promise<CaseStudy[]> {
+  if (!url) return readFile(); // nothing saved from the CMS yet: use the bundled seed
+  // Snapshot URLs are unique and never rewritten, so their contents can be cached for good.
+  const res = await fetch(url, { cache: "force-cache" });
   if (!res.ok) throw new Error(`Could not read CMS records (${res.status}).`);
   return (await res.json()) as CaseStudy[];
+}
+
+/** For the public site and CMS screens: cached, so page renders and builds don't spend Blob operations. */
+async function readAll(): Promise<CaseStudy[]> {
+  if (!useBlob()) return readFile();
+  return readSnapshot(await cachedNewestSnapshotUrl());
+}
+
+/** For saves: always the true latest snapshot, so an edit never builds on a stale copy. */
+async function readLatest(): Promise<CaseStudy[]> {
+  if (!useBlob()) return readFile();
+  return readSnapshot(await newestSnapshotUrl());
 }
 
 /* ---------------------------------------------------------------- writing */
@@ -135,7 +166,7 @@ function uniqueSlug(records: CaseStudy[], base: string, ignoreId?: string) {
 export type CaseStudyInput = Omit<CaseStudy, "id" | "createdAt" | "updatedAt" | "legacySlugs">;
 
 export async function createCaseStudy(input: CaseStudyInput) {
-  const records = await readAll();
+  const records = await readLatest();
   const now = new Date().toISOString();
   const record: CaseStudy = {
     ...input,
@@ -151,7 +182,7 @@ export async function createCaseStudy(input: CaseStudyInput) {
 }
 
 export async function updateCaseStudy(id: string, input: CaseStudyInput) {
-  const records = await readAll();
+  const records = await readLatest();
   const i = records.findIndex((c) => c.id === id);
   if (i < 0) return null;
   const prev = records[i];
@@ -165,7 +196,7 @@ export async function updateCaseStudy(id: string, input: CaseStudyInput) {
 }
 
 export async function deleteCaseStudy(id: string) {
-  const records = await readAll();
+  const records = await readLatest();
   const next = records.filter((c) => c.id !== id);
   if (next.length === records.length) return false;
   await writeAll(next);
