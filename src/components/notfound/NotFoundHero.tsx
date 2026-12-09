@@ -5,7 +5,18 @@ import Link from "next/link";
 import { resolveHref } from "@/lib/pages";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { EmberRing } from "@/components/three/EmberRing";
+import dynamic from "next/dynamic";
+
+// Loaded only when a 404 actually renders. Next bundles the not-found page into every page, and a static import
+// would ship three.js (~150 KB gzipped) to every visitor. The placeholder is the ring's own CSS fallback, same size.
+const EmberRing = dynamic(() => import("@/components/three/EmberRing").then((m) => m.EmberRing), {
+  ssr: false,
+  loading: () => (
+    <span aria-hidden className="relative inline-block h-[0.9em] w-[0.7em] align-middle">
+      <span className="absolute inset-[12%] rounded-[50%] border-[0.16em] border-flame" />
+    </span>
+  ),
+});
 import { GradientField } from "@/components/three/GradientField";
 import { Arrow } from "@/components/ui";
 

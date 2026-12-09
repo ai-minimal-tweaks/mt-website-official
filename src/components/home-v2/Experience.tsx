@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { buzz } from "./buzz";
 import { GradientField } from "@/components/three/GradientField";
@@ -11,9 +12,13 @@ import { IntroGate } from "./IntroGate";
 import { HeroHeadline } from "./HeroHeadline";
 import { Subline } from "./Subline";
 import { BrandsMarquee } from "./BrandsMarquee";
-import { EnquiryModal } from "./EnquiryModal";
 import { ArcadeButton, CtaButton, TopBar } from "./parts";
 import type { Pt } from "./recognizeM";
+
+// The enquiry pop-ups (form, success scene) only appear after a click, so they stay out of the first load and are
+// fetched in the background once the page is live (see Experience): ready long before anyone clicks.
+const loadEnquiryModal = () => import("./EnquiryModal");
+const EnquiryModal = dynamic(() => loadEnquiryModal().then((m) => m.EnquiryModal), { ssr: false });
 
 type Phase = "gate" | "reveal" | "live";
 
@@ -27,6 +32,15 @@ export function Experience() {
   const [mobile, setMobile] = useState(false);
   const [form, setForm] = useState<EnquiryKind | null>(null);
   const world = useRef<HTMLDivElement>(null);
+  const [modalReady, setModalReady] = useState(false);
+
+  // Fetch the pop-up code when the browser is idle after the reveal, so the first load and the reveal stay light.
+  // A click before then (e.g. right after skipping the intro) mounts it at once and it opens as soon as it arrives.
+  useEffect(() => {
+    if (phase !== "live") return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => void loadEnquiryModal().then(() => setModalReady(true)));
+  }, [phase]);
 
   useLayoutEffect(() => {
     const mq = matchMedia("(max-width: 767px)");
@@ -80,7 +94,7 @@ export function Experience() {
       <h1 className="sr-only">Creative work needs minimal tweaks. {homeV2.sub}</h1>
       <div ref={world}>{mobile ? <PhoneHome play={play} open={open} /> : <DesktopHome play={play} open={open} />}</div>
       {gate && <IntroGate onTuned={onTuned} onGone={() => setGate(false)} />}
-      <EnquiryModal kind={form} onClose={() => setForm(null)} />
+      {(modalReady || form) && <EnquiryModal kind={form} onClose={() => setForm(null)} />}
       {/* Without JavaScript there's nothing to draw with: show the page. */}
       <noscript>
         <style>{"[data-intro-gate]{display:none!important}"}</style>
