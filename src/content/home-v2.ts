@@ -11,6 +11,8 @@ export const homeV2 = {
   /**
    * Carousel order. Each brand is a ready-made tile (logo on a white card with the orange outline), exported from the
    * design at 232x120 and saved as WebP in /public/images/brands. To add a brand, export its tile the same way.
+   * Laptops and phones have 2x/3x screens, where a 232x120 image is stretched and looks soft: add a sharper export
+   * (464x240 or larger) as `tile2x` and it is used automatically on those screens.
    */
   brands: [
     { name: "upGrad", tile: "/images/brands/upgrad.webp" },
@@ -24,7 +26,7 @@ export const homeV2 = {
     { name: "Kerala Ayurveda", tile: "/images/brands/kerala-ayurveda.webp" },
     { name: "Prestige", tile: "/images/brands/prestige.webp" },
     { name: "Pathkind Labs", tile: "/images/brands/pathkind-labs.webp" },
-  ] as { name: string; tile: string }[],
+  ] as { name: string; tile: string; tile2x?: string }[],
 };
 
 export const forms = {

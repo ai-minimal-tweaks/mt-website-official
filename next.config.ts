@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { HOMEPAGE } from "./src/lib/pages";
 
 const dev = process.env.NODE_ENV !== "production";
 
@@ -42,6 +43,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The homepage choice (src/lib/pages.ts) as a build-time constant, so src/app/page.tsx only bundles the live design.
+  env: { HOMEPAGE_DESIGN: HOMEPAGE },
   reactStrictMode: true,
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,

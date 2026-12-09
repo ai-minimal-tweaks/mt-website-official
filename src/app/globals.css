@@ -327,8 +327,10 @@ html.motion [data-hero-in] {
 }
 
 /* Brands marquee (BrandsMarquee.tsx): the track holds two identical halves, so -50% loops seamlessly. */
+/* Slides by exactly one pass (half the track plus half a gap). translate3d keeps it on its own GPU layer. */
 @keyframes brands-loop {
-  to { transform: translateX(calc(-50% - 0.5rem)); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-50% - 0.5rem), 0, 0); }
 }
 
 /* Form success scene (SuccessScene.tsx): flowing waves, rising bubbles, bobbing stickers. */
