@@ -1,5 +1,6 @@
 import { site } from "@/lib/site";
 import { jsonLd } from "@/lib/security/json-ld";
+import type { EnquiryKind } from "@/content/contact";
 import { Experience } from "./Experience";
 
 const orgSchema = {
@@ -22,10 +23,10 @@ const orgSchema = {
 };
 
 /** Temporary homepage ("MT Homepage v2-temporary"). Switch back with HOMEPAGE in src/lib/pages.ts. */
-export function HomeV2() {
+export function HomeV2({ openForm }: { openForm?: EnquiryKind } = {}) {
   return (
     <>
-      <Experience />
+      <Experience openForm={openForm} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(orgSchema) }} />
     </>
   );

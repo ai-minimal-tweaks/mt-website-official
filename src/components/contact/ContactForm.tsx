@@ -4,6 +4,7 @@ import { useState } from "react";
 import { budgetOptions, serviceOptions, timelineOptions } from "@/content/contact";
 import { Arrow } from "@/components/ui";
 import { trackLead } from "@/lib/analytics";
+import { getAttribution } from "@/lib/attribution";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -55,6 +56,7 @@ export function ContactForm({ source = "contact-page" }: { source?: string }) {
       budget,
       timeline,
       source,
+      attribution: getAttribution(),
     };
     setStatus("sending");
     setErrors({});

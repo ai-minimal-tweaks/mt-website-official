@@ -11,6 +11,7 @@ import { useLenis } from "@/components/motion/MotionProvider";
 import {
   budgetOptions,
   enquiryErrors,
+  projectServiceOptions,
   requiredFields,
   serviceOptions,
   timelineOptions,
@@ -21,6 +22,7 @@ import {
 import { forms } from "@/content/home-v2";
 import { site } from "@/lib/site";
 import { trackLead } from "@/lib/analytics";
+import { getAttribution } from "@/lib/attribution";
 
 type Status = "idle" | "sending" | "sent" | "error";
 type Values = {
@@ -308,6 +310,7 @@ function Dialog({ kind, onClose }: { kind: EnquiryKind; onClose: () => void }) {
           budget: kind === "project" ? budget[0] : undefined,
           timeline: kind === "project" ? timeline[0] : undefined,
           source: `home-v2-${kind}`,
+          attribution: getAttribution(),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -393,7 +396,7 @@ function Dialog({ kind, onClose }: { kind: EnquiryKind; onClose: () => void }) {
         return (
           <Chips
             legend="Services interested in"
-            options={serviceOptions}
+            options={kind === "project" ? projectServiceOptions : serviceOptions}
             value={services}
             onPick={(o) => (setServices((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o])), clearError("services"))}
             required={required("services")}
