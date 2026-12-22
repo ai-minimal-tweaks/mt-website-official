@@ -40,6 +40,10 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// OpenAI ads pixel, exactly as supplied. One setup per page: it lives in the root layout, so every page gets it once.
+// Production only, like GTM, so local development doesn't send test traffic.
+const openAiPixel = `!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"517K6pKMTCSZjrmdX85MWX",debug:true});`;
+
 // Runs before paint: flags that motion is allowed so intro elements can start hidden without a flash.
 const motionFlag = `try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')}catch(e){}`;
 
@@ -47,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${interTight.variable} ${newsreader.variable}`} suppressHydrationWarning>
       <head>
+        {process.env.NODE_ENV === "production" && <script dangerouslySetInnerHTML={{ __html: openAiPixel }} />}
         <script dangerouslySetInnerHTML={{ __html: motionFlag }} />
       </head>
       <body>
