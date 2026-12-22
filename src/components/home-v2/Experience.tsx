@@ -25,12 +25,14 @@ type Phase = "gate" | "reveal" | "live";
 /**
  * The v2 homepage experience: intro gate → zoom-out reveal → live page, with the two enquiry pop-ups.
  * Desktop/tablet (≥768px) is the single-screen design; phones get "channels" you swipe through like a TV.
+ *
+ * `openForm` (used by /lets-tweak) skips the intro and opens that form straight away; closing it shows the page.
  */
-export function Experience() {
-  const [phase, setPhase] = useState<Phase>("gate");
-  const [gate, setGate] = useState(true);
+export function Experience({ openForm }: { openForm?: EnquiryKind }) {
+  const [phase, setPhase] = useState<Phase>(openForm ? "live" : "gate");
+  const [gate, setGate] = useState(!openForm);
   const [mobile, setMobile] = useState(false);
-  const [form, setForm] = useState<EnquiryKind | null>(null);
+  const [form, setForm] = useState<EnquiryKind | null>(openForm ?? null);
   const world = useRef<HTMLDivElement>(null);
   const [modalReady, setModalReady] = useState(false);
 

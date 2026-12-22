@@ -2,17 +2,29 @@ import { NextResponse } from "next/server";
 import { clientIp, rateLimit } from "@/lib/security/rate-limit";
 import { bodyTooLarge } from "@/lib/security/request";
 import {
+  allServiceOptions,
   budgetOptions,
-  serviceOptions,
   timelineOptions,
   workEmailProblem,
   enquiryErrors,
   type ContactPayload,
 } from "@/content/contact";
 import { EmailError, emailConfigured, emailLead } from "@/lib/email/leads";
+import { ATTRIBUTION_KEYS } from "@/lib/attribution";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** Campaign details sent by the forms (src/lib/attribution.ts): known keys only, plain short strings. */
+function readAttribution(v: unknown): Record<string, string> | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const out: Record<string, string> = {};
+  for (const key of ATTRIBUTION_KEYS) {
+    const value = clip((v as Record<string, unknown>)[key], 500);
+    if (value) out[key] = value;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 
 /**
  * Enquiries from the homepage pop-ups ("Start a project", "Request our deck") and /contact.
@@ -40,11 +52,12 @@ export async function POST(req: Request) {
     name: clip(body.name, 120),
     email: clip(body.email, 200),
     company: clip(body.company, 160) || undefined,
-    services: Array.isArray(body.services) ? body.services.filter((s): s is string => serviceOptions.includes(s as string)) : [],
+    services: Array.isArray(body.services) ? body.services.filter((s): s is string => allServiceOptions.includes(s as string)) : [],
     budget: budgetOptions.includes(body.budget as string) ? (body.budget as string) : undefined,
     timeline: timelineOptions.includes(body.timeline as string) ? (body.timeline as string) : undefined,
     message: clip(body.message, 5000) || undefined,
     source: clip(body.source, 120) || "contact",
+    attribution: readAttribution(body.attribution),
   };
 
   // Homepage pop-ups: each form's mandatory fields (shared with the browser check). The older /contact page form

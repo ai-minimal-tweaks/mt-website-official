@@ -1,6 +1,10 @@
 // Contact form options. Budget bands follow the "MT Homepage v2" form design.
 
 export const serviceOptions = ["Creative Thinking", "Creative Scale", "Brand Content", "Social", "Campaigns", "Not sure yet"];
+/** "Start a project" also offers AI UGC ads (placed right after Campaigns). */
+export const projectServiceOptions = ["Creative Thinking", "Creative Scale", "Brand Content", "Social", "Campaigns", "AI UGC Ads", "Not sure yet"];
+/** Every service any form offers: what /api/contact accepts. */
+export const allServiceOptions = [...new Set([...serviceOptions, ...projectServiceOptions])];
 export const budgetOptions = ["Under ₹3L", "₹5–10L", "₹10L+", "Let’s discuss"];
 export const timelineOptions = ["ASAP", "1–3 months", "3+ months", "Flexible"];
 
@@ -84,4 +88,6 @@ export type ContactPayload = {
   timeline?: string;
   message?: string;
   source?: string;
+  /** Where the visitor came from (UTM tags, ad click ids, landing page, referrer): see src/lib/attribution.ts. */
+  attribution?: Record<string, string>;
 };

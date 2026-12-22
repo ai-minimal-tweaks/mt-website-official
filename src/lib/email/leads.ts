@@ -11,6 +11,27 @@ const esc = (s: string) =>
 /** One line, no control characters: safe for a subject line. */
 const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
 
+const ATTRIBUTION_LABELS: Record<string, string> = {
+  utm_source: "UTM source",
+  utm_medium: "UTM medium",
+  utm_campaign: "UTM campaign",
+  utm_term: "UTM term",
+  utm_content: "UTM content",
+  utm_id: "UTM id",
+  landing_page: "Landing page",
+  referrer: "Referrer",
+  captured_at: "Campaign visit (UTC)",
+};
+
+/** Attribution as email rows, in a fixed order; click ids keep their parameter name (e.g. "gclid"). */
+function attributionRows(a: ContactPayload["attribution"]): [string, string][] {
+  if (!a) return [];
+  const order = Object.keys(ATTRIBUTION_LABELS);
+  return Object.entries(a)
+    .sort(([x], [y]) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99))
+    .map(([k, v]) => [ATTRIBUTION_LABELS[k] ?? `Click id (${k})`, v]);
+}
+
 function render(lead: ContactPayload) {
   const title = lead.kind === "deck" ? "Deck request" : "New project enquiry";
   const rows: [string, string | undefined][] = [
@@ -22,6 +43,8 @@ function render(lead: ContactPayload) {
     ["Timeline", lead.timeline],
     ["Message", lead.message],
     ["Form", lead.source],
+    // Ad attribution (UTM tags etc.), when the visitor arrived from a tagged link such as a ChatGPT ad.
+    ...attributionRows(lead.attribution),
   ];
   const filled = rows.filter((r): r is [string, string] => !!r[1]);
   const subject = oneLine(`${title}: ${lead.name}${lead.company ? ` (${lead.company})` : ""}`).slice(0, 160);
