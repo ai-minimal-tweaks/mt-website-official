@@ -20,6 +20,7 @@ import {
 } from "@/content/contact";
 import { forms } from "@/content/home-v2";
 import { site } from "@/lib/site";
+import { trackLead } from "@/lib/analytics";
 
 type Status = "idle" | "sending" | "sent" | "error";
 type Values = {
@@ -316,6 +317,7 @@ function Dialog({ kind, onClose }: { kind: EnquiryKind; onClose: () => void }) {
         return;
       }
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+      trackLead(); // the enquiry was delivered: count it as a lead in ChatGPT Ads Manager
       (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({
         event: "form_submit",
         form: kind === "deck" ? "request_deck" : "start_project",

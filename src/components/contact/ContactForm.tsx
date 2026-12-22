@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { budgetOptions, serviceOptions, timelineOptions } from "@/content/contact";
 import { Arrow } from "@/components/ui";
+import { trackLead } from "@/lib/analytics";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -66,6 +67,7 @@ export function ContactForm({ source = "contact-page" }: { source?: string }) {
         return;
       }
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+      trackLead(); // the enquiry was delivered: count it as a lead in ChatGPT Ads Manager
       (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: "form_submit", form: "contact", services });
       setStatus("sent");
     } catch (err) {
