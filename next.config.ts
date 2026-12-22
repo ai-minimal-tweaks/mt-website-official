@@ -6,7 +6,7 @@ const dev = process.env.NODE_ENV !== "production";
 /**
  * Content-Security-Policy: only the origins the site really uses.
  *  • scripts: our own + the tags inside the GTM container (GTM-5R542TZ: Google Ads conversions, Universal Analytics,
- *    Microsoft Clarity). Add a domain here when a new vendor tag is added in GTM. 'unsafe-inline' is needed for Next.js' inline bootstrap scripts on
+ *    Microsoft Clarity) and the OpenAI ads pixel (bzrcdn.openai.com). Add a domain here when a new vendor tag is added in GTM. 'unsafe-inline' is needed for Next.js' inline bootstrap scripts on
  *    statically generated pages (nonces would force every page to render on demand); dev also needs 'unsafe-eval'.
  *  • images/video: any https source, because CMS editors may paste media URLs from other hosts.
  *  • frames: YouTube (no-cookie) and Vimeo players in case studies, plus GTM's noscript frame.
@@ -14,7 +14,7 @@ const dev = process.env.NODE_ENV !== "production";
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://*.clarity.ms`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://*.clarity.ms https://bzrcdn.openai.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
